@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page }} | GoldTrack</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar glass">
+    <div class="brand"><span class="mark">G</span><div><b>GOLDTRACK</b><small>PROJECT SUITE</small></div></div>
+    <div class="nav-caption">WORKSPACE</div>
+    {% for label, endpoint, icon in [('Dashboard','dashboard','⌂'),('Clients','clients','♙'),('Projects','projects_page','▦'),('Employees','employees','♧'),('Assignments','assignments','⇄'),('Payments','payments','◇')] %}
+      <a class="nav {% if page == label %}active{% endif %}" href="{{ url_for(endpoint) }}"><span>{{ icon }}</span>{{ label }}</a>
+    {% endfor %}
+    <div class="side-foot"><i></i> DBMS workspace</div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div><small>CLIENT PROJECT TRACKING SYSTEM</small><h1>{{ page }}</h1></div><div class="admin"><span>A</span><div>Administrator<small>Project Manager</small></div></div></header>
+    {% for message in get_flashed_messages() %}<div class="flash">{{ message }}</div>{% endfor %}
+
+    {% if page == 'Dashboard' %}
+      <section class="hero glass"><div><small>OVERVIEW</small><h2>Manage every project.<br><em>With clarity.</em></h2><p>Track clients, delivery, teams and payments in one place.</p></div><div class="hero-symbol">✧</div></section>
+      <section class="stats">
+        {% for label,key,symbol in [('Total Clients','clients','♙'),('Total Projects','projects','▦'),('Completed','completed','✓'),('Pending / On Hold','pending','◷')] %}
+        <article class="stat glass"><div>{{ label }} <b>{{ symbol }}</b></div><strong>{{ stats[key] }}</strong><small>Current records</small></article>
+        {% endfor %}
+      </section>
+      <section class="panel glass"><div class="panel-head"><div><small>LATEST ACTIVITY</small><h2>Recent projects</h2></div><a class="gold-btn" href="{{ url_for('projects_page') }}">Manage projects</a></div>
+      {% if projects %}<div class="table-wrap"><table><thead><tr><th>PROJECT</th><th>CLIENT</th><th>DEADLINE</th><th>PROGRESS</th><th>STATUS</th></tr></thead><tbody>{% for p in projects %}<tr><td>{{ p.project_name }}</td><td>{{ p.client_name }}</td><td>{{ p.deadline or '—' }}</td><td>{{ p.progress }}%</td><td><span class="pill">{{ p.status }}</span></td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty">No projects yet. Add a client and create your first project.</p>{% endif %}</section>
+
+    {% elif page == 'Clients' %}
+      <section class="panel glass"><small>CLIENT DIRECTORY</small><h2>Add a client</h2><form method="post" class="form"><input name="client_name" placeholder="Client name" required><input name="email" type="email" placeholder="Email"><input name="phone" placeholder="Phone"><input name="company_name" placeholder="Company name"><button class="gold-btn">Add client</button></form></section>
+      <section class="panel glass"><h2>Client records</h2>{% if clients %}<div class="table-wrap"><table><thead><tr><th>NAME</th><th>COMPANY</th><th>EMAIL</th><th>PHONE</th><th>ACTION</th></tr></thead><tbody>{% for c in clients %}<tr><td>{{ c.client_name }}</td><td>{{ c.company_name or '—' }}</td><td>{{ c.email or '—' }}</td><td>{{ c.phone or '—' }}</td><td><form method="post" action="{{ url_for('delete_client',item_id=c.client_id) }}" onsubmit="return confirm('Delete this client?')"><button class="delete-btn">Delete</button></form></td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty">No clients added yet.</p>{% endif %}</section>
+
+    {% elif page == 'Projects' %}
+      <section class="panel glass"><small>PROJECT SETUP</small><h2>Create a project</h2>{% if clients %}<form method="post" class="form"><input name="project_name" placeholder="Project name" required><select name="client_id" required><option value="">Select client</option>{% for c in clients %}<option value="{{ c.client_id }}">{{ c.client_name }}</option>{% endfor %}</select><input name="start_date" type="date"><input name="deadline" type="date"><input name="budget" type="number" min="0" step="0.01" placeholder="Budget"><input name="progress" type="number" min="0" max="100" value="0" placeholder="Progress %"><select name="status"><option>Pending</option><option>In Progress</option><option>Completed</option><option>On Hold</option></select><input name="description" placeholder="Short description"><button class="gold-btn">Create project</button></form>{% else %}<p class="empty">Add a client first before creating a project.</p>{% endif %}</section>
+      <section class="panel glass"><h2>Project records</h2>{% if projects %}<div class="table-wrap"><table><thead><tr><th>PROJECT</th><th>CLIENT</th><th>BUDGET</th><th>DEADLINE</th><th>PROGRESS</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody>{% for p in projects %}<tr><td>{{ p.project_name }}</td><td>{{ p.client_name }}</td><td>{{ '%.2f'|format(p.budget) }}</td><td>{{ p.deadline or '—' }}</td><td>{{ p.progress }}%</td><td><span class="pill">{{ p.status }}</span></td><td><form method="post" action="{{ url_for('delete_project',item_id=p.project_id) }}" onsubmit="return confirm('Delete this project?')"><button class="delete-btn">Delete</button></form></td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty">No projects yet.</p>{% endif %}</section>
+
+    {% elif page == 'Employees' %}
+      <section class="panel glass"><small>TEAM DIRECTORY</small><h2>Add an employee</h2><form method="post" class="form"><input name="employee_name" placeholder="Employee name" required><input name="email" type="email" placeholder="Email"><input name="role" placeholder="Role"><input name="phone" placeholder="Phone"><button class="gold-btn">Add employee</button></form></section>
+      <section class="panel glass"><h2>Employee records</h2>{% if employees %}<div class="table-wrap"><table><thead><tr><th>NAME</th><th>EMAIL</th><th>ROLE</th><th>PHONE</th><th>ACTION</th></tr></thead><tbody>{% for e in employees %}<tr><td>{{ e.employee_name }}</td><td>{{ e.email or '—' }}</td><td>{{ e.role or '—' }}</td><td>{{ e.phone or '—' }}</td><td><form method="post" action="{{ url_for('delete_employee',item_id=e.employee_id) }}" onsubmit="return confirm('Delete employee?')"><button class="delete-btn">Delete</button></form></td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty">No employees yet.</p>{% endif %}</section>
+
+    {% elif page == 'Assignments' %}
+      <section class="panel glass"><small>TEAM ALLOCATION</small><h2>Assign employee to project</h2>{% if projects and employees %}<form method="post" class="form"><select name="project_id" required><option value="">Select project</option>{% for p in projects %}<option value="{{ p.project_id }}">{{ p.project_name }}</option>{% endfor %}</select><select name="employee_id" required><option value="">Select employee</option>{% for e in employees %}<option value="{{ e.employee_id }}">{{ e.employee_name }}</option>{% endfor %}</select><input type="date" name="assigned_date"><button class="gold-btn">Assign employee</button></form>{% else %}<p class="empty">Create at least one project and one employee first.</p>{% endif %}</section>
+      <section class="panel glass"><h2>Current assignments</h2>{% if assignments %}<div class="table-wrap"><table><thead><tr><th>PROJECT</th><th>EMPLOYEE</th><th>ASSIGNED DATE</th><th>ACTION</th></tr></thead><tbody>{% for a in assignments %}<tr><td>{{ a.project_name }}</td><td>{{ a.employee_name }}</td><td>{{ a.assigned_date or '—' }}</td><td><form method="post" action="{{ url_for('delete_assignment',item_id=a.assignment_id) }}" onsubmit="return confirm('Remove assignment?')"><button class="delete-btn">Remove</button></form></td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty">No assignments yet.</p>{% endif %}</section>
+
+    {% elif page == 'Payments' %}
+      <section class="panel glass"><small>FINANCE</small><h2>Record a payment</h2>{% if projects %}<form method="post" class="form"><select name="project_id" required><option value="">Select project</option>{% for p in projects %}<option value="{{ p.project_id }}">{{ p.project_name }}</option>{% endfor %}</select><input name="amount" type="number" min="0.01" step="0.01" placeholder="Amount" required><input name="payment_date" type="date"><select name="payment_status"><option>Paid</option><option>Pending</option><option>Partial</option></select><button class="gold-btn">Save payment</button></form>{% else %}<p class="empty">Create a project first to record payments.</p>{% endif %}</section>
+      <section class="panel glass"><h2>Payment records</h2>{% if payments %}<div class="table-wrap"><table><thead><tr><th>PROJECT</th><th>AMOUNT</th><th>DATE</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody>{% for p in payments %}<tr><td>{{ p.project_name }}</td><td>{{ '%.2f'|format(p.amount) }}</td><td>{{ p.payment_date or '—' }}</td><td><span class="pill">{{ p.payment_status }}</span></td><td><form method="post" action="{{ url_for('delete_payment',item_id=p.payment_id) }}" onsubmit="return confirm('Delete payment?')"><button class="delete-btn">Delete</button></form></td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty">No payments recorded yet.</p>{% endif %}</section>
+    {% endif %}
+    <footer>GOLDTRACK <span>•</span> CLIENT PROJECT TRACKING SYSTEM</footer>
+  </main>
+</div>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
